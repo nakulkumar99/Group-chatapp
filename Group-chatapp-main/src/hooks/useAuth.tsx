@@ -94,8 +94,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    const { error } = await supabase.auth.signOut();
-    return { error };
+    // Clear the local session immediately so logout never waits on a network
+    // request to revoke the session on Supabase.
+    try {
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith("sb-") && key.includes("-auth-token"))
+        .forEach((key) => localStorage.removeItem(key));
+    } catch (err) {
+      console.error("Error clearing local session:", err);
+    }
+
+    setState({
+      user: null,
+      session: null,
+      loading: false,
+      initializing: false,
+    });
+
+    // Finish the Supabase cleanup in the background (local only, best effort).
+    void supabase.auth.signOut({ scope: "local" }).catch((err) => {
+      console.error("Error signing out:", err);
+    });
+
+    return { error: null };
   }, []);
 
   const deleteAccount = useCallback(async () => {

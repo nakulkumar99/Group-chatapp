@@ -29,7 +29,6 @@ import { GroupCard } from "@/components/GroupCard";
 import { CreateGroupModal } from "@/components/CreateGroupModal";
 import { useGroups } from "@/hooks/useGroups";
 import { useProfile } from "@/hooks/useProfile";
-import { supabase } from "@/integrations/supabase/client";
 
 interface ContactsSidebarProps {
   isOpen: boolean;
@@ -50,7 +49,7 @@ export function ContactsSidebar({
 }: ContactsSidebarProps) {
   const navigate = useNavigate();
   const { profile } = useProfile();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { groups, myGroups, loading, createGroup, joinGroup, leaveGroup, deleteGroup } = useGroups();
   const { isAdmin: isGlobalAdmin, isSuperAdmin } = useAdminRole();
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -59,8 +58,8 @@ export function ContactsSidebar({
   const [deleteGroupName, setDeleteGroupName] = useState("");
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate("/auth");
+    await signOut();
+    navigate("/auth", { replace: true });
   };
 
   const filteredGroups = groups.filter((g) =>
