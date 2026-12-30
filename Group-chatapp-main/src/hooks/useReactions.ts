@@ -31,14 +31,18 @@ export function useReactions(groupId: string | null, messageIds: string[]) {
   const { user } = useAuth();
   const [reactions, setReactions] = useState<Record<string, Reaction[]>>({});
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const messageIdsRef = useRef(messageIds);
+  messageIdsRef.current = messageIds;
+  const messageIdsKey = messageIds.join(",");
 
   const fetchReactions = useCallback(async () => {
-    if (!groupId || messageIds.length === 0) return;
+    const ids = messageIdsRef.current;
+    if (!groupId || ids.length === 0) return;
 
     const { data, error } = await supabase
       .from("message_reactions")
       .select("*")
-      .in("message_id", messageIds);
+      .in("message_id", ids);
 
     if (error) {
       console.error("Failed to fetch reactions:", error);
@@ -70,10 +74,10 @@ export function useReactions(groupId: string | null, messageIds: string[]) {
     });
 
     setReactions(grouped);
-  }, [groupId, messageIds]);
+  }, [groupId]);
 
   useEffect(() => {
-    if (!groupId || messageIds.length === 0) {
+    if (!groupId || messageIdsKey.length === 0) {
       setReactions({});
       return;
     }
@@ -103,7 +107,7 @@ export function useReactions(groupId: string | null, messageIds: string[]) {
         supabase.removeChannel(channelRef.current);
       }
     };
-  }, [groupId, messageIds.join(","), fetchReactions]);
+  }, [groupId, messageIdsKey, fetchReactions]);
 
   const addReaction = async (messageId: string, emoji: string) => {
     if (!user) return;

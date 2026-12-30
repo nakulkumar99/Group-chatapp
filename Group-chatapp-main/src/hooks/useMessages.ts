@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { toast } from "sonner";
@@ -238,8 +238,9 @@ export function useMessages(groupId: string | null) {
   };
 
   // Filter out messages deleted for current user
-  const visibleMessages = messages.filter(
-    (msg) => !deletedForMeIds.has(msg.id)
+  const visibleMessages = useMemo(
+    () => messages.filter((msg) => !deletedForMeIds.has(msg.id)),
+    [messages, deletedForMeIds]
   );
 
   return {
